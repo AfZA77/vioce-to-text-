@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Audio Transcription</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  </head>
+  <body>
+    <main class="shell">
+      <section class="workspace">
+        <form id="jobForm" class="control-panel">
+          <div class="header-row">
+            <h1>Audio Transcription</h1>
+            <span id="statusBadge" class="status-badge">Ready</span>
+          </div>
+
+          <label class="file-picker">
+            <span id="fileName">Choose Audio File</span>
+            <input id="audio" name="audio" type="file" accept=".wav,.mp3,.m4a,.flac,.ogg" required>
+          </label>
+
+          <div class="field-grid">
+            <label>
+              Language
+              <select name="language">
+                <option value="auto">Auto</option>
+                <option value="ur" selected>Urdu Dominant</option>
+                <option value="en">English Dominant</option>
+              </select>
+            </label>
+
+            <label>
+              Whisper Model
+              <select name="model">
+                <option value="small" selected>Small</option>
+                <option value="medium">Medium</option>
+              </select>
+            </label>
+
+            <label>
+              Speaker Detection
+              <select id="speakers" name="speakers">
+                <option value="auto">Auto Detect</option>
+                <option value="2">2</option>
+                <option value="3" selected>3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+                <option value="custom">Custom</option>
+              </select>
+            </label>
+
+            <label id="customSpeakerField" class="hidden">
+              Speakers
+              <input name="custom_speakers" type="number" min="1" max="20" value="3">
+            </label>
+
+            <label>
+              Cluster Threshold
+              <input name="speaker_threshold" type="number" min="0.50" max="0.95" step="0.01" value="0.80">
+            </label>
+          </div>
+
+          <button id="startButton" type="submit">Start Transcription</button>
+        </form>
+
+        <section class="progress-panel">
+          <div class="panel-title">Progress</div>
+          <ol id="progressList"></ol>
+        </section>
+
+        <section class="history-panel">
+          <div class="panel-title">History</div>
+          <div id="historyList" class="history-list"></div>
+        </section>
+      </section>
+
+      <section class="transcript-panel">
+        <div class="transcript-toolbar">
+          <h2>Transcript</h2>
+          <div class="actions">
+            <button id="copyButton" type="button" disabled>Copy Text</button>
+            <button id="translateButton" type="button" disabled>Translate English</button>
+            <a id="cleanDownload" class="disabled" href="#">Clean TXT</a>
+            <a id="timestampDownload" class="disabled" href="#">Timestamp TXT</a>
+            <a id="speakerDownload" class="disabled" href="#">Speaker TXT</a>
+            <a id="englishDownload" class="disabled" href="#">English TXT</a>
+            <a id="summaryDownload" class="disabled" href="#">Summary TXT</a>
+            <a id="detailedSummaryDownload" class="disabled" href="#">Detailed TXT</a>
+          </div>
+        </div>
+        <pre id="transcript"></pre>
+        <div class="translation-title">English Translation</div>
+        <pre id="translation"></pre>
+        <div class="translation-title">Summary</div>
+        <pre id="summary"></pre>
+        <div class="translation-title">Detailed Summary</div>
+        <pre id="detailedSummary"></pre>
+      </section>
+    </main>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  </body>
+</html>
