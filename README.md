@@ -301,7 +301,43 @@ http://127.0.0.1:5000
 
 The web UI includes a `Translate English` button. It translates the speaker-labelled transcript into English as a separate output and does not replace the original Urdu/English transcript.
 
-Translation runs locally with Argos Translate after the first model setup. No cloud translation API is used.
+Translation runs locally. The rough translation is produced by the local speech/translation pipeline, then a local Ollama LLM refines the English translation and creates topic-aware summaries. No cloud translation API is used.
+
+Recommended local LLM:
+
+```powershell
+ollama pull qwen3:14b
+```
+
+Start Ollama before pressing `Translate English`:
+
+```powershell
+ollama serve
+```
+
+The default local LLM settings are in `config.py`:
+
+```python
+LOCAL_LLM_ENABLED = True
+LOCAL_LLM_PROVIDER = "ollama"
+LOCAL_LLM_BASE_URL = "http://127.0.0.1:11434"
+LOCAL_LLM_MODEL = "qwen3:14b"
+```
+
+For lower-memory machines, use Qwen3 8B:
+
+```powershell
+ollama pull qwen3:8b
+$env:LOCAL_LLM_MODEL="qwen3:8b"
+.\venv\Scripts\python.exe web_app.py
+```
+
+To disable the LLM refinement and use the older local extractive summary:
+
+```powershell
+$env:LOCAL_LLM_ENABLED="0"
+.\venv\Scripts\python.exe web_app.py
+```
 
 Model file:
 
@@ -327,6 +363,27 @@ Generated file:
 outputs/english_translation.txt
 outputs/summary.txt
 outputs/detailed_summary.txt
+```
+
+### Local LLM Hardware Requirements
+
+Recommended for this project:
+
+```text
+Qwen3 14B, 4-bit through Ollama
+RAM: 16 GB minimum, 24 GB+ preferred
+GPU: optional; 8 GB+ VRAM preferred for useful acceleration
+Disk: about 10 GB free for the model
+```
+
+On the current 16 GB RAM and GTX 1660 SUPER 6 GB profile, `qwen3:14b` should be treated as the quality option and may be slow. If Windows starts swapping memory or translation takes too long, use `qwen3:8b`.
+
+Approximate choices:
+
+```text
+qwen3:8b   - lower RAM, faster, lower quality
+qwen3:14b  - best balance for this app
+qwen3:32b  - better quality, needs roughly 32 GB+ RAM
 ```
 
 ## History

@@ -20,6 +20,7 @@ from services.history_service import (
     update_history_translation,
 )
 from services.audio_translation_service import AudioTranslationError, translate_audio_to_speaker_english
+from services.local_llm_service import LocalLLMError, refine_translation_and_summary
 from services.summary_service import SummaryError, create_summary_files
 from services.translation_service import TranslationError, translate_text_to_english
 from utils.file_utils import cleanup_work_file, ensure_project_dirs
@@ -122,9 +123,32 @@ def translate_history_or_text(
         output_path = config.OUTPUTS_DIR / "english_translation.txt"
         output_path.write_text(translated + "\n", encoding="utf-8")
 
-    summary_path, detailed_summary_path = create_summary_files(translated)
-    summary_text = summary_path.read_text(encoding="utf-8")
-    detailed_summary_text = detailed_summary_path.read_text(encoding="utf-8")
+    if config.LOCAL_LLM_ENABLED:
+        update_message("Refining English translation and summaries with local LLM...")
+        llm_result = refine_translation_and_summary(
+            original_transcript=transcript,
+            rough_english_translation=translated,
+        )
+        translated = llm_result.translation
+        summary_text = llm_result.summary
+        detailed_summary_text = llm_result.detailed_summary
+
+        (config.OUTPUTS_DIR / "english_translation.txt").write_text(
+            translated.strip() + "\n",
+            encoding="utf-8",
+        )
+        (config.OUTPUTS_DIR / "summary.txt").write_text(
+            summary_text.strip() + "\n",
+            encoding="utf-8",
+        )
+        (config.OUTPUTS_DIR / "detailed_summary.txt").write_text(
+            detailed_summary_text.strip() + "\n",
+            encoding="utf-8",
+        )
+    else:
+        summary_path, detailed_summary_path = create_summary_files(translated)
+        summary_text = summary_path.read_text(encoding="utf-8")
+        detailed_summary_text = detailed_summary_path.read_text(encoding="utf-8")
     return translated, summary_text, detailed_summary_text
 
 
@@ -321,6 +345,9 @@ def translate_job(job_id: str):
     except SummaryError as exc:
         logging.exception("Summary failed")
         return jsonify({"error": str(exc)}), 500
+    except LocalLLMError as exc:
+        logging.exception("Local LLM refinement failed")
+        return jsonify({"error": str(exc)}), 500
     except HistoryError as exc:
         logging.exception("History translation update failed")
         return jsonify({"error": str(exc)}), 500
@@ -366,7 +393,7 @@ def translate_history_job(job_id: str):
     except AudioTranslationError as exc:
         logging.warning("History audio translation unavailable: %s", exc)
         return jsonify({"error": str(exc)}), 409
-    except (HistoryError, TranslationError, SummaryError) as exc:
+    except (HistoryError, TranslationError, SummaryError, LocalLLMError) as exc:
         logging.exception("History translation failed")
         return jsonify({"error": str(exc)}), 500
 
